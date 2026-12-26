@@ -36,7 +36,7 @@ val releaseStoreFile = releaseSigningValues["FOLIO_RELEASE_STORE_FILE"]?.let { c
     }
 }
 
-val folioVersion = "0.7.0-beta.9"
+val folioVersion = "0.7.0"
 
 /**
  * Bundles the changelog so Folio can show What's New after an update: CHANGELOG.md with the notes still waiting in
@@ -316,7 +316,7 @@ dependencies {
     // Installs the baseline profiles that Compose and AndroidX ship, so hot paths are compiled ahead of time.
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     // Named trace sections (PRF-13). Other AndroidX libraries already bring it; declared because Folio calls it.
-    implementation("androidx.tracing:tracing:1.2.0")
+    implementation("androidx.tracing:tracing:2.0.5")
     implementation(platform("androidx.compose:compose-bom:2025.06.01"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")

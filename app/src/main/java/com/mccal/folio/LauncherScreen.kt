@@ -332,8 +332,11 @@ fun LauncherScreen(
         onDispose { if (!discoverMode) LiveDiscover.setExternalResultPending(launcherActivity, "main", "today-view", false) }
     }
     val pageCount = visibleHomePages + 1
-    val nativePager = rememberPagerState(initialPage = savedPage.coerceIn(-firstHome, pageCount - 1) + firstHome, pageCount = { pageCount + firstHome })
-    val pager = remember(nativePager, firstHome) { LauncherPager(nativePager, firstHome) }
+    // A window too short for a page's widget rows and its app rows together draws them as two pager pages (HomeGeometry.widgetPage).
+    val homeBands = remember { mutableStateOf(HomeBands()) }
+    val nativePager = rememberPagerState(initialPage = savedPage.coerceIn(-firstHome, pageCount - 1) + firstHome,
+        pageCount = { homeBands.value.homeSlots(visibleHomePages) + 1 + firstHome })
+    val pager = remember(nativePager, firstHome) { LauncherPager(nativePager, firstHome, homeBands) }
     // Opens the overview, unless a Focus is limiting the pages (turn it off first, like every other edit).
     val openPageOverview: () -> Unit = {
         if (focusLock?.mode != null) { haptic.perform(FolioHaptic.Refuse); lockNotice++ }
@@ -812,13 +815,15 @@ fun LauncherScreen(
     LaunchedEffect(edgeActive, edge) {
         if (edge != 0) while (drag.active || widgetSession?.dragging == true) {
             delay(650)
-            val next = (pager.currentPage + edge).coerceIn(0, homePages)
-            if ((!drag.active && widgetSession?.dragging != true) || next == pager.currentPage) break
+            if (!drag.active && widgetSession?.dragging != true) break
             // Do not key this effect on currentPage: it changes halfway through the
             // animation and would cancel the turn before the inner grid is visible.
             // Once the hold commits a turn, finish its animation while the finger moves
             // into the incoming page. Leaving the edge cancels only the next hold timer.
-            scope.launch { pager.animateScrollToPage(next) }.join()
+            // A page whose widget rows have a page of their own (a flip's cover) turns through them too.
+            var turned = false
+            scope.launch { turned = pager.turnTowardEdge(edge, homePages) }.join()
+            if (!turned) break
         }
     }
     fun finishDrag(cancelled: Boolean) {
@@ -1046,6 +1051,19 @@ fun LauncherScreen(
                 widgetsFillRows = fillRows,
                 foldAtCenter = hinge?.vertical == true, fillSpace = state.homeRows == 0, shrinkIconsForRows = state.homeRows > BASE_APP_ROWS,
                 duoSpacing = duoSpacing)
+            // Too short for a page's widget rows and its four app rows (a flip's cover): a page using its widget rows draws them on a
+            // pager page of their own before its app rows. Judged from the saved layout, so a drag in progress never moves the pages.
+            val bandSplit = if (!geometry.widgetPage) emptyList()
+                else List(visibleHomePages) { widgetRowsUsed(it, state.homeSlots, state.widgetPlacements) }
+            LaunchedEffect(bandSplit) {
+                val old = pager.bands
+                val new = HomeBands(bandSplit)
+                if (old == new) return@LaunchedEffect
+                val slot = slotAfterBandsChange(nativePager.currentPage - firstHome, old, new)
+                // Both in one frame: the slots and the page they keep, so no frame shows the right count on the wrong page.
+                pager.bands = new
+                nativePager.requestScrollToPage(slot + firstHome)
+            }
             // Half folded like a laptop: the status (information) stays above the hinge and the dock (controls) goes
             // below it, like Folio's other fold-aware panels; the dock scrolls if the lower half is short.
             val tableHinge = hinge?.takeIf { it.active && !it.vertical }
@@ -1067,7 +1085,8 @@ fun LauncherScreen(
             // 8 dp higher than the left one on a Fold with no known cause; this says which input moved the next time it happens.
             if (DevBuild.isDevApp(launcherActivity)) {
                 val layoutLine = "Home layout ${maxWidth.value.roundToInt()}x${maxHeight.value.roundToInt()} top ${geometry.contentTop.roundToInt()} rows $homeAppRows fit ${geometry.fitAppRows} controls ${bottomControlsHeight.value.roundToInt()} status ${statusHeight.roundToInt()} $layoutScreen $currentScreen page ${pager.currentPage}" // english-only
-                LaunchedEffect(layoutLine) { Diagnostics.event(layoutLine) }
+                // Only once it settles: a resize or fold moves the size a dp a frame, and a line per frame filled the 15-line trail.
+                LaunchedEffect(layoutLine) { kotlinx.coroutines.delay(LAYOUT_LINE_SETTLE_MS); Diagnostics.event(layoutLine) }
             }
             SideEffect {
                 resize.pitchX = with(density) { geometry.cellWidth.dp.toPx() }
@@ -1294,8 +1313,11 @@ fun LauncherScreen(
                     // neighbors to avoid reinflating Home 2's RemoteViews during native exit.
                     beyondViewportPageCount = if (firstHome > 0) 2 else 1,
                     userScrollEnabled = !drag.active && !resize.active, flingBehavior = pageFling,
-                    key = { if (it < firstHome) "discover" else if (it - firstHome == visibleHomePages) "library" else "home-${it - firstHome}" }) { physicalPage ->
-                    val page = physicalPage - firstHome
+                    key = { val slot = it - firstHome; val keyPage = pager.bands.pageOf(slot)
+                        if (it < firstHome) "discover" else if (keyPage == visibleHomePages) "library"
+                        else if (pager.bands.bandOf(slot) == HomeBand.WIDGETS) "home-$keyPage-widgets" else "home-$keyPage" }) { physicalPage ->
+                    val page = pager.bands.pageOf(physicalPage - firstHome)
+                    val band = pager.bands.bandOf(physicalPage - firstHome)
                     if (page == -1) {
                         // Every page in this pager turns, not only Home: a cube whose neighbour slides in flat is not
                         // a cube, and this is the page on Home's left.
@@ -1331,7 +1353,7 @@ fun LauncherScreen(
                                     onFolder = { overlays.folder = it },
                                     onEmptyWidget = onEmptyLongPress,
                                     onMove = { id, offset -> if (focusLock != null) lockNotice++ else model.move(id, offset) },
-                                    onProblem = onProblem)
+                                    onProblem = onProblem, band = band)
                             }
                             // The pane starts with a 16 dp margin before its grid. With nothing beside the page (dock at the
                             // bottom, no Side Bar) the Row centers the page in the window, so the same margin after it keeps
@@ -1709,8 +1731,17 @@ fun LauncherScreen(
                 // A narrow window (a flip's cover screen is about 360 dp wide, less the Side Bar) cannot hold Add, Edit, Undo, Redo and Done in
                 // one row: Done was squeezed into a column of single letters. The pills wrap to a second row there instead, and Home gives
                 // way for the height (the bar's own height beyond one row of pills, measured here and read by HomeWorkspace).
-                val barModifier = Modifier.fillMaxWidth().padding(start = FolioSpace.COMFY.dp, end = FolioSpace.COMFY.dp, top = barTop)
-                    .onGloballyPositioned { homeEdit.barExtra = (with(density) { it.size.height.toDp() } - barTop - JIGGLE_BAR_ROW).coerceAtLeast(0.dp) }
+                // Before wrapping, a narrow bar tries a compact form: Done as the round check the Side Bar uses for it and slim side margins,
+                // so on a flip's cover all five fit one row and Home's last row isn't pushed under the controls (25 Dec 2026). Wider text
+                // (a longer word for Edit, larger font) still wraps as before. Home makes no room for a wrap the compact form is about to undo.
+                var compactBar by remember(pagerWidth, geometry.expanded, barAroundIsland) { mutableStateOf(false) }
+                val barSide = if (compactBar) FolioSpace.HAIR.dp else FolioSpace.COMFY.dp
+                val barModifier = Modifier.fillMaxWidth().padding(start = barSide, end = barSide, top = barTop)
+                    .onGloballyPositioned {
+                        val extra = (with(density) { it.size.height.toDp() } - barTop - JIGGLE_BAR_ROW).coerceAtLeast(0.dp)
+                        if (extra > 0.dp && !compactBar && !geometry.expanded && !barAroundIsland) compactBar = true
+                        else homeEdit.barExtra = extra
+                    }
                     .testTag("jiggle-bar")
                 run {
                     val editPage = pager.currentPage.coerceIn(0, homePages - 1)
@@ -1741,21 +1772,28 @@ fun LauncherScreen(
                         }
                     }
                     val donePill: @Composable () -> Unit = {
-                        if (!railHasControls) JigglePill(stringResource(R.string.done), emphasized = true) { haptic.perform(FolioHaptic.Commit); homeEdit.stop() }
+                        if (!railHasControls) JigglePill(if (compactBar) "" else stringResource(R.string.done), if (compactBar) Icons.Rounded.Check else null,
+                            description = stringResource(R.string.done), emphasized = true) { haptic.perform(FolioHaptic.Commit); homeEdit.stop() }
                     }
                     if (barAroundIsland) Row(barModifier, verticalAlignment = Alignment.CenterVertically) {
-                        // The pills to the left of the island end beside it, and Done starts beside its far edge.
+                        // The pills to the left of the island end beside it, and Done starts beside its far edge, or joins them when an
+                        // open card leaves no room for it there.
                         val gap = JIGGLE_BAR_ISLAND_SIDE_GAP
                         val leftRoom = with(density) { (IslandFootprint.leftPx - FolioSpace.COMFY.dp.toPx()).toDp() } - gap
+                        val doneRight = with(density) { doneFitsRightOfIsland((contentWidth - FolioSpace.COMFY.dp).toPx(), IslandFootprint.rightPx,
+                            gap.toPx(), JIGGLE_DONE_PILL_MIN.toPx() * fontScale.coerceAtLeast(1f)) }
                         Box(Modifier.width(leftRoom.coerceAtLeast(0.dp)), contentAlignment = Alignment.CenterEnd) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpace.SMALL.dp)) {
                                 addPill()
                                 if (stepsBesideEdit) { editPill(); stepPills() }
                                 else Column { editPill(); Row { stepPills() } }
+                                if (!doneRight) donePill()
                             }
                         }
-                        Spacer(Modifier.width(with(density) { (IslandFootprint.rightPx - IslandFootprint.leftPx).toDp() } + gap * 2))
-                        donePill()
+                        if (doneRight) {
+                            Spacer(Modifier.width(with(density) { (IslandFootprint.rightPx - IslandFootprint.leftPx).toDp() } + gap * 2))
+                            donePill()
+                        }
                     } else FlowRow(barModifier,
                         horizontalArrangement = if (geometry.expanded) Arrangement.spacedBy(FolioSpace.SMALL.dp, Alignment.End) else Arrangement.Start,
                         itemVerticalAlignment = Alignment.CenterVertically) {
@@ -1955,6 +1993,14 @@ fun LauncherScreen(
                         onOpenBridge = {
                             customizationPage = CustomizationPage.SYSTEM_BRIDGE
                             sheet = sheetForAppIcon(CustomizationPage.SYSTEM_BRIDGE, customizationPage, MarketAccess.isOpen(launcherActivity))
+                        },
+                        // Bringing a layout: the same pickers as Settings › Backup; their review opens above setup.
+                        onImportNova = { launcherActivity.backups.startNovaImport() },
+                        onRestoreBackup = { launcherActivity.backups.startImport() },
+                        // Finish setting up's extras: setup closes and Settings opens on that page.
+                        onOpenSettings = { page ->
+                            customizationPage = page
+                            sheet = sheetForAppIcon(page, customizationPage, MarketAccess.isOpen(launcherActivity))
                         })
                 }
             }
@@ -2860,3 +2906,6 @@ internal fun DamagedLayoutDialog(newerFolio: Boolean, onRestore: () -> Unit, onN
  */
 internal val DOCK_SHAKE_STEPS = listOf(-6f, 6f, 0f)
 internal const val DOCK_SHAKE_STEP_MS = 120
+
+/** How long Home's placement must hold still before the dev trail records it. */
+internal const val LAYOUT_LINE_SETTLE_MS = 300L

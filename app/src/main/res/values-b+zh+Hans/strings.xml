@@ -1396,6 +1396,9 @@
     <string name="folio_couldn_t_hand_that_app_to_android">Folio 无法把那个 App 交给 Android。</string>
     <string name="android_didn_t_install_it_1_s">Android 没有安装它：%1$s</string>
     <string name="android_didn_t_install_that_app">Android 没有安装那个 App。</string>
+    <string name="android_blocked_it_developer_not_verified">Android 已阻止安装：Google 无法验证这个 App 的开发者。</string>
+    <string name="android_couldn_t_check_who_made_it_offline">没有网络连接，Android 无法验证这个 App 的开发者。请在联网后重试。</string>
+    <string name="android_couldn_t_check_who_made_it">Android 无法验证这个 App 的开发者。请稍后再试。</string>
     <string name="folio_can_t_check_this_app_s_developer">Folio 无法核实此 App 的开发者，因为其源没有列出开发者，所以无法替你安装。</string>
     <string name="install_with_folio">用 Folio 安装</string>
     <string name="an_app_of_its_own">独立的 App</string>
@@ -1456,7 +1459,6 @@
     <string name="move_to_page">移到页面</string>
     <string name="edit_stack">编辑叠放</string>
     <string name="widget_page_full">该页面没有放置此小组件的空间</string>
-    <string name="wallpaper_appearance_2">墙纸与外观</string>
     <string name="add_page">添加页面</string>
     <string name="remove_this_empty_page">移除此空白页面</string>
     <string name="folio_settings">Folio 设置</string>
@@ -1775,9 +1777,7 @@
     <plurals name="days_ago">
         <item quantity="other">%1$d 天前</item>
     </plurals>
-    <plurals name="setup_steps_left_full">
-        <item quantity="other">还差 %1$d 步即可获得完整体验</item>
-    </plurals>
+    <string name="setup_next_step">下一步：%1$s</string>
     <plurals name="setup_steps_left">
         <item quantity="other">还剩 %1$d 个设置步骤</item>
     </plurals>
@@ -2119,25 +2119,10 @@
     <string name="how_should_folio_feel">希望 Folio 是什么感觉？</string>
     <string name="how_should_folio_feel_detail">选择一个起点。每一项之后都可以在“设置”中更改。</string>
     <string name="where_are_you_coming_from">你之前用的是什么？</string>
-    <string name="onboarding_nav_title">你怎么在手机上移动？</string>
-    <string name="onboarding_nav_lead">Android 设为%1$s。Folio 会跟随它。</string>
-    <string name="onboarding_nav_keep_title">保持不变</string>
-    <string name="onboarding_nav_keep_detail">推荐。提示会与之匹配。</string>
-    <string name="onboarding_nav_big_title">添加 Folio 大按钮</string>
-    <string name="onboarding_nav_big_detail">悬浮的大号返回、主屏幕和最近任务按钮。使用 Folio 的无障碍服务，开启时会请求允许。</string>
-    <string name="onboarding_nav_system_title">在 Android 中更改</string>
-    <string name="onboarding_nav_system_detail">打开 Android 的导航设置。完成后再回来。</string>
-    <string name="onboarding_adv_title">这部手机上的更多控制</string>
     <string name="onboarding_adv_found_shizuku">Folio 在这部手机上发现了 Shizuku。</string>
     <string name="onboarding_adv_found_root">Folio 在这部手机上发现了 root 管理器。</string>
     <string name="onboarding_adv_found_both">Folio 在这部手机上发现了 Shizuku 和 root 管理器。</string>
     <string name="onboarding_adv_lead_rest">没有它们 Folio 的所有功能也能正常使用。这是可选的，开启前保持关闭。</string>
-    <string name="onboarding_adv_shizuku_name">Shizuku</string>
-    <string name="onboarding_adv_root_name">Root</string>
-    <string name="onboarding_adv_shizuku_detail">如果你运行 Shizuku，可使用可选的系统操作。</string>
-    <string name="onboarding_adv_root_detail">可选。有 root 时，折叠动画可以跟随三星逐度的铰链角度，而不只是 0°、90° 和 180°。</string>
-    <string name="onboarding_adv_reassure">Folio 不会 root 你的手机，也不会在后台请求 root。你在 root 管理器中允许，再到设置 › 高级 › 系统桥接中测试。</string>
-    <string name="onboarding_adv_open_bridge">打开系统桥接</string>
     <string name="onboarding_keep_things_as_they_are">保持现有设置</string>
     <string name="starting_point_detail">Folio 可以先呈现你熟悉的样子。你随时可以在设置中更改。</string>
     <string name="starting_iphone">iPhone</string>
@@ -2350,7 +2335,6 @@
     <string name="fine_tune_look_note">外观会同时设定粗细、字体和阴影，改动其中一项就成了你自己的样式。</string>
     <string name="fine_tune_hours_note">“系统”会跟随手机的 12 小时或 24 小时设置。</string>
     <string name="fine_tune_next_note">在时间下方显示下一个日程或闹钟。</string>
-    <string name="capability_risk_line">用途：%1$s</string>
     <string name="risk_observe">只读</string>
     <string name="risk_reversible">易于撤销</string>
     <string name="risk_stateful">更改会保留直到撤销</string>
@@ -2363,14 +2347,14 @@
     <string name="system_bridge_intro">仅在你自行设置后，Folio 才能更深入地访问系统。没有这些，Folio 也能完整运行。</string>
     <string name="system_bridge_safe_mode">安全模式已关闭系统桥接。你的设置会保留。</string>
     <string name="allow_system_access">允许系统访问</string>
-    <string name="allow_system_access_note">一键控制 Shizuku、root 和系统集成。标准 Folio 不受影响。</string>
+    <string name="allow_system_access_note">一键控制 Shizuku、root 和系统集成。</string>
     <string name="bridge_ways">连接方式</string>
     <string name="bridge_way_standard">标准 Folio</string>
     <string name="bridge_way_standard_uses">无需额外权限，Folio 的所有功能都可使用。</string>
     <string name="bridge_way_shizuku">Shizuku</string>
     <string name="bridge_way_shizuku_uses">如果你运行 Shizuku，可使用可选的系统操作。</string>
     <string name="bridge_way_root">Root</string>
-    <string name="bridge_way_root_uses">可选。Folio 不会对你的手机进行 root。</string>
+    <string name="bridge_way_root_uses">如果你的手机已经 root，可使用可选的系统操作。</string>
     <string name="bridge_way_system">系统集成</string>
     <string name="bridge_way_system_uses">真正的状态栏和快速设置。仍在研究，不作承诺。</string>
     <string name="bridge_way_device">设备扩展</string>
@@ -2703,7 +2687,6 @@
     <string name="icon_actions_access_title">开启无障碍</string>
     <string name="icon_actions_access_lead">Android 只允许无障碍服务替你按下返回、主屏幕和最近使用的 App。Folio 已经用这项服务来锁定屏幕和打开面板。</string>
     <string name="icon_actions_access_off_note">你可以随时在 Android 设置中关闭它，这些操作随之停止。</string>
-    <string name="icon_actions_access_open">打开无障碍设置</string>
     <string name="icon_actions_access_restricted">如果 Android 提示该设置受限，请打开“设置 › 应用 › Folio”，点按右上角的菜单，选择“允许受限制的设置”，然后开启服务。</string>
     <string name="icon_actions_choose_app">选择 App</string>
     <string name="icon_actions_choose_shortcut">选择快捷方式</string>
@@ -2762,7 +2745,7 @@
     <string name="discover_choose_dock_app">在主屏幕上选择程序坞应用</string>
     <string name="profile_app">%1$s应用</string>
     <string name="home_apps_title">主屏幕应用</string>
-    <string name="home_apps_detail">勾选想放在主屏幕上的应用。Folio 已为在这部手机上找到的每类常用应用各勾选一个，最多八个。你可以随时更改。</string>
+    <string name="home_apps_detail">勾选想放在主屏幕上的应用。Folio 已为在这部手机上找到的每类常用应用各勾选一个，并用你的其他应用填满了主屏幕的其余位置。你可以随时更改。</string>
     <string name="home_apps_none">主屏幕上还没有应用</string>
     <string name="home_apps_show_all">显示全部应用</string>
     <string name="use_folio_now">立即使用 Folio</string>
@@ -3171,7 +3154,6 @@
     <string name="market_section_layouts">布局</string>
     <string name="market_section_wallpapers">壁纸</string>
     <string name="market_section_scripts">脚本</string>
-    <string name="onboarding_tip_market">在“设置 › Market”中查找插件</string>
     <string name="market_stat_get_on">获取渠道</string>
     <string name="page_overview">页面概览</string>
     <string name="page_overview_hint">勾选页面即可在主屏幕上显示。按住并拖动页面可调整顺序。</string>
@@ -3223,11 +3205,11 @@
     <string name="save_backup_note_everything">保存当前的主屏幕布局、文件夹、小组件、设置、主题和壁纸。</string>
     <string name="save_backup_note_everything_market">保存当前的主屏幕布局、文件夹、小组件、设置、主题、壁纸、Market 源，以及你从 Market 获取的软件包。</string>
     <string name="backup_note_private">备份绝不会包含支持者兑换码、密码、隐藏的应用或你的位置，但可能包含主屏幕背后的照片，分享时请注意。</string>
-    <string name="import_from_nova_launcher">从 Nova Launcher 导入…</string>
-    <string name="nova_backup_could_not_be_read">该文件不是 Folio 可以读取的 Nova Launcher 备份。请在 Nova 设置中创建备份，然后在这里选择它的 .novabackup 文件。</string>
-    <string name="nova_settings_stay_in_nova">不会导入 Nova 的设置、手势、图标包和抽屉分组。你的 Folio 设置保持不变。</string>
+    <string name="import_from_nova_launcher">从 Nova 或 Lawnchair 导入…</string>
+    <string name="nova_backup_could_not_be_read">该文件不是 Folio 可以读取的 Nova 或 Lawnchair 备份。请在该启动器的设置中创建备份，然后在这里选择该文件。</string>
+    <string name="nova_settings_stay_in_nova">不会导入该启动器的设置、手势、图标包和抽屉分组。你的 Folio 设置保持不变。</string>
     <plurals name="nova_items_left_out">
-        <item quantity="other">有 %1$d 个 Nova 项目未导入：快捷方式，或在 Folio 主屏幕上没有位置的项目。</item>
+        <item quantity="other">有 %1$d 个项目未导入：快捷方式，或在 Folio 主屏幕上没有位置的项目。</item>
     </plurals>
     <!-- Market: dependencies added for you, and the queue (beta 7). -->
     <string name="market_list_too_old">该来源的列表太旧，无法从中安装，请先刷新</string>
@@ -3445,4 +3427,51 @@
     <string name="flipbook_preview_pause">暂停预览</string>
     <string name="alarm_snooze">稍后提醒</string>
     <string name="alarm_stop">停止</string>
+    <string name="share_summary">分享摘要</string>
+    <string name="delete_report">删除此报告</string>
+    <string name="failure_summary_note">“分享摘要”只发送上面的几行。“分享最新一份”会发送整份报告：错误的堆栈、最近的步骤、手机型号和小组件信息。“删除此报告”只删除当前显示的这一份。</string>
+    <string name="failure_what_crash">Folio 崩溃了</string>
+    <string name="failure_what_restart">Folio 在屏幕上时，手机重新启动了</string>
+    <string name="failure_what_freeze">Folio 停止响应</string>
+    <string name="failure_what_native">Folio 发生原生崩溃</string>
+    <string name="failure_what_memory">Android 为释放内存关闭了 Folio</string>
+    <string name="failure_what_resources">Android 因 Folio 占用资源过多而将其关闭</string>
+    <string name="failure_what_start">Folio 启动失败</string>
+    <string name="failure_what_system">系统停止了 Folio</string>
+    <string name="failure_what_other">Folio 已停止</string>
+    <string name="failure_when">时间：%1$s</string>
+    <string name="failure_reason">原因：%1$s</string>
+    <plurals name="failure_ran">
+        <item quantity="other">已运行 %1$d 秒</item>
+    </plurals>
+    <string name="compat_state_ok">已满足</string>
+    <string name="compat_state_note">说明</string>
+    <string name="compat_state_blocked">未满足</string>
+    <string name="compat_fix_update_folio">解决办法：更新 Folio，然后重试。</string>
+    <string name="compat_fix_other_version">解决办法：寻找适用于你的 Android 版本的该软件包版本。</string>
+    <string name="adb_copied">已复制</string>
+    <string name="adb_note_xiaomi">在小米、红米和 POCO 手机上，还需要在开发者选项中打开“USB 调试（安全设置）”，否则命令会被拒绝。</string>
+    <string name="progress_waiting_source">正在等待来源响应，%1$d 秒</string>
+    <string name="progress_downloading_seconds">正在下载，%1$d 秒</string>
+    <string name="market_mobile_data_warning">你正在使用移动数据，这将下载约 %1$s。点“获取”继续；点“取消”则等连上 Wi-Fi 后再下载。</string>
+    <string name="market_mobile_data_warning_at_least">你正在使用移动数据，这将至少下载 %1$s。点“获取”继续；点“取消”则等连上 Wi-Fi 后再下载。</string>
+    <string name="market_mobile_data_warning_unsized">你正在使用移动数据，来源未列出下载大小。点“获取”继续；点“取消”则等连上 Wi-Fi 后再下载。</string>
+    <string name="failure_group_line">%1$s · %2$s · %3$s</string>
+    <string name="failure_group_line_plain">%1$s · %2$s</string>
+    <plurals name="failure_group_count">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
+    <string name="failure_group_order">最新的在前。</string>
+    <string name="onboarding_search_title">“搜索”按钮要打开什么？</string>
+    <string name="onboarding_search_lead">主屏幕上的“搜索”按钮。以后可以在“设置 › %1$s”中更改。</string>
+    <string name="onboarding_search_spotlight_detail">Folio 自带的搜索：App、联系人、设置和计算器。</string>
+    <string name="onboarding_search_google_title">Google App</string>
+    <string name="onboarding_search_google_detail">使用你的 Google 账号进行 Google 搜索。</string>
+    <string name="setup_bring_layout_header">已经在其他启动器或另一个 Folio 中设置好了？</string>
+    <string name="setup_bring_layout_detail">在主屏幕更改之前，你会先看到要更改的内容。</string>
+    <string name="setup_more_header">你还可以</string>
+    <string name="setup_more_market_detail">Folio 保持简洁。需要时可从 Market 添加更多功能。</string>
+    <string name="setup_more_cover_detail">设置 Folio 在外屏上以及展开时的样子。</string>
+    <string name="setup_more_text_title">文字大小</string>
+    <string name="setup_more_text_detail">Folio 跟随 Android 的文字大小，当前为 %1$d%%。</string>
 </resources>

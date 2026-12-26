@@ -129,8 +129,13 @@ internal fun ProvideJiggle(edit: HomeEditMode, homeHidden: () -> Boolean = { fal
         }
     }
     val clock = if (edit.active && !reduceMotion) phase else null
-    CompositionLocalProvider(LocalHomeEdit provides edit, LocalJiggle provides clock, content = content)
+    // When this edit session began, so a page swiped to later shows its badges at once instead of fading them in again.
+    val since = remember(edit.active) { android.os.SystemClock.uptimeMillis() }
+    CompositionLocalProvider(LocalHomeEdit provides edit, LocalJiggle provides clock, LocalEditMarksSince provides since, content = content)
 }
+
+/** When Home's edit session began (uptime ms), for [editMarkIn]; null outside Home, where every mark fades in as it appears. */
+internal val LocalEditMarksSince = compositionLocalOf<Long?> { null }
 
 /** Wiggle this element while jiggling; [key] staggers the phase so neighbors don't move in sync. */
 @Composable
@@ -164,7 +169,7 @@ internal fun BoxScope.JiggleRemoveButton(label: String, room: androidx.compose.u
         Box(Modifier.clickable(role = Role.Button, onClickLabel = label, interactionSource = null, indication = null) {
             haptic.perform(FolioHaptic.Refuse); onRemove()
         }.semantics { contentDescription = label })
-        Box(Modifier.testTag(REMOVE_BADGE_TAG).shadow(2.dp, CircleShape).background(Color(0xFFD1D1D6), CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.testTag(REMOVE_BADGE_TAG).editMarkIn().shadow(2.dp, CircleShape).background(Color(0xFFD1D1D6), CircleShape), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Remove, null, tint = FolioColors.SecondaryBackground, modifier = Modifier.size(15.dp))
         }
     }, modifier = Modifier.matchParentSize()) { measurables, constraints ->
@@ -179,6 +184,22 @@ internal fun BoxScope.JiggleRemoveButton(label: String, room: androidx.compose.u
             badge.placeRelative((insetX - REMOVE_BADGE_DP.dp / 2).roundToPx(), (inset - REMOVE_BADGE_DP.dp / 2).roundToPx())
         }
     }
+}
+
+/**
+ * An edit-mode mark (a remove badge, a free place, a resize handle) fading in as editing starts, instead of being drawn in full in
+ * one frame. Only a fade: the jiggle is the one thing that moves then. With Reduce Motion it is there at once, and so is one that appears
+ * later in the same edit session.
+ */
+@Composable
+internal fun Modifier.editMarkIn(): Modifier {
+    val reduce = LocalReduceMotion.current
+    // Only as editing starts: a mark that appears later in the same session (another page, an app dropped in) is there at once.
+    val since = LocalEditMarksSince.current
+    val late = since != null && android.os.SystemClock.uptimeMillis() - since > FolioMotion.fadeMs(FolioMotion.FADE_IN_MS)
+    val shown = remember { androidx.compose.animation.core.Animatable(if (reduce || late) 1f else 0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, FolioMotion.fade(reduce)) }
+    return graphicsLayer { alpha = shown.value }
 }
 
 /** The remove badge's size in dp; it is centered on the item's top-left corner (or its inset), [JiggleRemoveButton]'s target reaching out from there. */
@@ -310,6 +331,16 @@ internal val JIGGLE_BAR_BOTTOM_UNFOLDED = 44.dp - 26.dp
 internal val JIGGLE_BAR_SPAN = 300.dp
 /** The air between the island pill and the bar's pills on either side of it. */
 internal val JIGGLE_BAR_ISLAND_SIDE_GAP = 8.dp
+/** The least room Done needs at the default text size: its label in a pill, never squeezed to a bare circle. */
+internal val JIGGLE_DONE_PILL_MIN = 88.dp
+
+/**
+ * Whether Done fits to the right of the island on the unfolded edit bar, from the bar's right end, the island's right edge and the gap
+ * beside it. An open card (a ringing call) reaches nearly to the window's edge and left Done a sliver (dev Fold, beta 10 RC), so Done
+ * then stands with the other pills on the island's left.
+ */
+internal fun doneFitsRightOfIsland(barRightPx: Float, islandRightPx: Float, gapPx: Float, donePx: Float): Boolean =
+    barRightPx - (islandRightPx + gapPx) >= donePx
 /** How far Home's bottom controls drop in edit mode on the unfolded screen, so the last row's labels keep clear of them. */
 internal val JIGGLE_BAR_CONTROLS_DROP = 22.dp
 /**
